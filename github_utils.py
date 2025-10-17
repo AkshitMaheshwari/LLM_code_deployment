@@ -3,6 +3,7 @@ import base64
 import json
 import time
 
+
 class GithubHelper:
     """A helper class for interacting with the GitHub API — including repo creation, file uploads, and GitHub Pages publishing."""
 
@@ -15,7 +16,7 @@ class GithubHelper:
         """Return headers for authenticated GitHub API requests."""
         return {
             "Authorization": f"token {self.token}",
-            "Accept": "application/vnd.github.v3+json"
+            "Accept": "application/vnd.github.v3+json",
         }
 
     # ---------------------------
@@ -29,14 +30,16 @@ class GithubHelper:
             "name": repo_name,
             "description": description,
             "private": private,
-            "auto_init": True
+            "auto_init": True,
         }
         r = requests.post(url, headers=self._headers(), json=payload)
         r.raise_for_status()
         print(f"[INFO] Created repository: {repo_name}")
         return r.json()
 
-    def upload_file(self, repo: str, path: str, content: str, message: str = "Add file"):
+    def upload_file(
+        self, repo: str, path: str, content: str, message: str = "Add file"
+    ):
         """Upload or update a file in the repository."""
         url = f"{self.api_base}/repos/{self.owner}/{repo}/contents/{path}"
 
@@ -61,9 +64,7 @@ class GithubHelper:
     def enable_pages(self, repo: str, branch: str = "main"):
         """Enable GitHub Pages for the repo (serves from root)."""
         url = f"{self.api_base}/repos/{self.owner}/{repo}/pages"
-        payload = {
-            "source": {"branch": branch, "path": "/"}
-        }
+        payload = {"source": {"branch": branch, "path": "/"}}
 
         r = requests.post(url, headers=self._headers(), json=payload)
         if r.status_code not in (201, 204):
@@ -91,7 +92,9 @@ class GithubHelper:
         """
         try:
             # Step 1: Create repo
-            repo_data = self.create_repo(repo_name, description=description, private=False)
+            repo_data = self.create_repo(
+                repo_name, description=description, private=False
+            )
             time.sleep(2)  # allow repo to initialize
 
             # Step 2: Upload all project files
@@ -108,7 +111,7 @@ class GithubHelper:
             return {
                 "repo_url": repo_data.get("html_url"),
                 "pages": pages,
-                "live_url": live_url
+                "live_url": live_url,
             }
 
         except Exception as e:

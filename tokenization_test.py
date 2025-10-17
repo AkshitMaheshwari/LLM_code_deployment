@@ -1,5 +1,6 @@
 import tiktoken
 
+
 def count_tokens(model: str, text: str) -> int:
     """Count the number of tokens for a given text and model."""
     try:
@@ -10,6 +11,7 @@ def count_tokens(model: str, text: str) -> int:
     except Exception as e:
         print(f"Error: {e}")
         return -1
+
 
 if __name__ == "__main__":
     # Define the model and input text

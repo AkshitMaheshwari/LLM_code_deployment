@@ -13,14 +13,14 @@ from github_utils import GithubHelper
 
 load_dotenv()
 
-GITHUB_TOKEN = os.environ.get('GITHUB_TOKEN')
-GITHUB_OWNER = os.environ.get('GITHUB_OWNER')
-SECRET = os.environ.get('SECRET')
-HOST = os.environ.get('HOST', '0.0.0.0')
-PORT = int(os.environ.get('PORT', 8000))
+GITHUB_TOKEN = os.environ.get("GITHUB_TOKEN")
+GITHUB_OWNER = os.environ.get("GITHUB_OWNER")
+SECRET = os.environ.get("SECRET")
+HOST = os.environ.get("HOST", "0.0.0.0")
+PORT = int(os.environ.get("PORT", 8000))
 
 if not all([GITHUB_TOKEN, GITHUB_OWNER, SECRET]):
-    raise RuntimeError('Set GITHUB_TOKEN, GITHUB_OWNER, and SECRET in environment')
+    raise RuntimeError("Set GITHUB_TOKEN, GITHUB_OWNER, and SECRET in environment")
 
 app = Flask(__name__)
 gh = GithubHelper(GITHUB_TOKEN, GITHUB_OWNER)
@@ -33,12 +33,12 @@ def _save_attachments(attachments, dirpath: Path):
     """Decode and save attachments (data URIs) to disk."""
     saved = []
     for att in attachments or []:
-        name = att.get('name')
-        url = att.get('url')
+        name = att.get("name")
+        url = att.get("url")
         if not name or not url:
             continue
-        if url.startswith('data:'):
-            header, b64 = url.split(',', 1)
+        if url.startswith("data:"):
+            header, b64 = url.split(",", 1)
             data = base64.b64decode(b64)
             p = dirpath / name
             p.parent.mkdir(parents=True, exist_ok=True)
@@ -57,9 +57,9 @@ def notify_evaluation(evaluation_url: str, payload: dict, max_retries=5):
         try:
             r = requests.post(
                 evaluation_url,
-                headers={'Content-Type': 'application/json'},
+                headers={"Content-Type": "application/json"},
                 json=payload,
-                timeout=30
+                timeout=30,
             )
             if r.status_code == 200:
                 print(f"[SUCCESS] Notified evaluation endpoint: {evaluation_url}")
@@ -68,11 +68,11 @@ def notify_evaluation(evaluation_url: str, payload: dict, max_retries=5):
                 print(f"[WARN] Evaluation endpoint returned {r.status_code}: {r.text}")
         except Exception as e:
             print(f"[ERROR] Attempt {attempt + 1} failed: {e}")
-        
+
         if attempt < max_retries - 1:
             time.sleep(delay)
             delay *= 2
-    
+
     return {"success": False, "error": "Max retries exceeded"}
 
 
@@ -101,12 +101,12 @@ The project consists of:
 
 ## Evaluation Checks
 This project was designed to pass the following checks:
-{chr(10).join(f'- {check}' for check in checks)}
+{chr(10).join(f"- {check}" for check in checks)}
 
 ## License
 MIT License
 
-Copyright (c) {time.strftime('%Y')} {GITHUB_OWNER}
+Copyright (c) {time.strftime("%Y")} {GITHUB_OWNER}
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -132,7 +132,7 @@ def generate_license() -> str:
     """Generate MIT LICENSE file."""
     return f"""MIT License
 
-Copyright (c) {time.strftime('%Y')} {GITHUB_OWNER}
+Copyright (c) {time.strftime("%Y")} {GITHUB_OWNER}
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -154,188 +154,229 @@ SOFTWARE.
 """
 
 
-@app.route('/api-endpoint', methods=['POST'])
+@app.route("/api-endpoint", methods=["POST"])
 def handle_request():
     """
     Main endpoint that handles both Round 1 (build) and Round 2 (revise) requests.
     """
     try:
         data = request.get_json()
-        
+
         # Validate required fields
-        required_fields = ['email', 'secret', 'task', 'round', 'nonce', 'brief', 'checks', 'evaluation_url']
+        required_fields = [
+            "email",
+            "secret",
+            "task",
+            "round",
+            "nonce",
+            "brief",
+            "checks",
+            "evaluation_url",
+        ]
         for field in required_fields:
             if field not in data:
                 return jsonify({"error": f"Missing required field: {field}"}), 400
-        
+
         # Verify secret
-        if data['secret'] != SECRET:
+        if data["secret"] != SECRET:
             return jsonify({"error": "Invalid secret"}), 403
-        
-        email = data['email']
-        task = data['task']
-        round_num = data['round']
-        nonce = data['nonce']
-        brief = data['brief']
-        checks = data['checks']
-        evaluation_url = data['evaluation_url']
-        attachments = data.get('attachments', [])
-        
-        print(f"[INFO] Received request - Task: {task}, Round: {round_num}, Email: {email}")
-        
+
+        email = data["email"]
+        task = data["task"]
+        round_num = data["round"]
+        nonce = data["nonce"]
+        brief = data["brief"]
+        checks = data["checks"]
+        evaluation_url = data["evaluation_url"]
+        attachments = data.get("attachments", [])
+
+        print(
+            f"[INFO] Received request - Task: {task}, Round: {round_num}, Email: {email}"
+        )
+
         # Return 200 immediately
         response_data = {
             "status": "accepted",
             "message": f"Processing task {task} round {round_num}",
             "task": task,
-            "round": round_num
+            "round": round_num,
         }
-        
+
         # Process asynchronously (in a real production environment, use a task queue)
         # For now, we'll process synchronously but quickly
-        
+
         if round_num == 1:
             # ROUND 1: Build and deploy new project
-            result = handle_round_1(email, task, nonce, brief, checks, evaluation_url, attachments, round_num)
+            result = handle_round_1(
+                email,
+                task,
+                nonce,
+                brief,
+                checks,
+                evaluation_url,
+                attachments,
+                round_num,
+            )
         elif round_num == 2:
             # ROUND 2: Modify existing project
-            result = handle_round_2(email, task, nonce, brief, checks, evaluation_url, attachments, round_num)
+            result = handle_round_2(
+                email,
+                task,
+                nonce,
+                brief,
+                checks,
+                evaluation_url,
+                attachments,
+                round_num,
+            )
         else:
             return jsonify({"error": f"Invalid round number: {round_num}"}), 400
-        
+
         return jsonify(response_data), 200
-        
+
     except Exception as e:
         print(f"[ERROR] {str(e)}")
         return jsonify({"error": str(e)}), 500
 
 
-def handle_round_1(email, task, nonce, brief, checks, evaluation_url, attachments, round_num):
+def handle_round_1(
+    email, task, nonce, brief, checks, evaluation_url, attachments, round_num
+):
     """Handle Round 1: Build and deploy new project."""
     try:
         # Save attachments to temp directory
         with tempfile.TemporaryDirectory() as tmpdir:
             saved_files = _save_attachments(attachments, Path(tmpdir))
             print(f"[INFO] Saved {len(saved_files)} attachments")
-        
+
         # Generate project using LLM
         print(f"[INFO] Generating project with LLM...")
         files = groq_generate_project(brief, attachments)
-        
+
         # Add README.md
-        files['README.md'] = generate_readme(task, brief, checks)
-        
+        files["README.md"] = generate_readme(task, brief, checks)
+
         # Add LICENSE
-        files['LICENSE'] = generate_license()
-        
+        files["LICENSE"] = generate_license()
+
         # Create unique repo name based on task
-        repo_name = task.replace(' ', '-').lower()
-        
+        repo_name = task.replace(" ", "-").lower()
+
         # Deploy to GitHub
         print(f"[INFO] Deploying to GitHub repo: {repo_name}")
-        deploy_result = gh.deploy_project(repo_name, files, description=f"Project for {task}")
-        
-        if 'error' in deploy_result:
+        deploy_result = gh.deploy_project(
+            repo_name, files, description=f"Project for {task}"
+        )
+
+        if "error" in deploy_result:
             print(f"[ERROR] Deployment failed: {deploy_result['error']}")
-            return {"error": deploy_result['error']}
-        
-        repo_url = deploy_result.get('repo_url')
-        pages_url = deploy_result.get('live_url')
-        
+            return {"error": deploy_result["error"]}
+
+        repo_url = deploy_result.get("repo_url")
+        pages_url = deploy_result.get("live_url")
+
         # Get the latest commit SHA
         commit_sha = get_latest_commit_sha(repo_name)
-        
+
         # Store repo info for round 2
         repos_database[task] = {
-            'repo_name': repo_name,
-            'repo_url': repo_url,
-            'pages_url': pages_url,
-            'commit_sha': commit_sha,
-            'files': files
+            "repo_name": repo_name,
+            "repo_url": repo_url,
+            "pages_url": pages_url,
+            "commit_sha": commit_sha,
+            "files": files,
         }
-        
+
         # Wait a bit for GitHub Pages to deploy
         time.sleep(5)
-        
+
         # Notify evaluation endpoint
         evaluation_payload = {
-            'email': email,
-            'task': task,
-            'round': round_num,
-            'nonce': nonce,
-            'repo_url': repo_url,
-            'commit_sha': commit_sha,
-            'pages_url': pages_url
+            "email": email,
+            "task": task,
+            "round": round_num,
+            "nonce": nonce,
+            "repo_url": repo_url,
+            "commit_sha": commit_sha,
+            "pages_url": pages_url,
         }
-        
+
         notify_result = notify_evaluation(evaluation_url, evaluation_payload)
         print(f"[INFO] Round 1 complete. Notification: {notify_result}")
-        
+
         return {"success": True, "repo_url": repo_url, "pages_url": pages_url}
-        
+
     except Exception as e:
         print(f"[ERROR] Round 1 failed: {str(e)}")
         return {"error": str(e)}
 
 
-def handle_round_2(email, task, nonce, brief, checks, evaluation_url, attachments, round_num):
+def handle_round_2(
+    email, task, nonce, brief, checks, evaluation_url, attachments, round_num
+):
     """Handle Round 2: Modify existing project."""
     try:
         # Get existing repo info
         if task not in repos_database:
             return {"error": f"No repository found for task: {task}"}
-        
+
         repo_info = repos_database[task]
-        repo_name = repo_info['repo_name']
-        existing_files = repo_info['files']
-        
+        repo_name = repo_info["repo_name"]
+        existing_files = repo_info["files"]
+
         # Save attachments
         with tempfile.TemporaryDirectory() as tmpdir:
             saved_files = _save_attachments(attachments, Path(tmpdir))
             print(f"[INFO] Saved {len(saved_files)} attachments for round 2")
-        
+
         # Modify project using LLM
         print(f"[INFO] Modifying project with LLM...")
         modified_files = groq_modify_project(brief, attachments)
-        
+
         # Update README.md
-        modified_files['README.md'] = generate_readme(task, brief, checks)
-        
+        modified_files["README.md"] = generate_readme(task, brief, checks)
+
         # Keep LICENSE unchanged
-        if 'LICENSE' not in modified_files:
-            modified_files['LICENSE'] = generate_license()
-        
+        if "LICENSE" not in modified_files:
+            modified_files["LICENSE"] = generate_license()
+
         # Upload modified files to existing repo
         print(f"[INFO] Updating GitHub repo: {repo_name}")
         for filename, content in modified_files.items():
-            gh.upload_file(repo_name, filename, content, message=f"Round 2 update: {brief}")
-        
+            gh.upload_file(
+                repo_name, filename, content, message=f"Round 2 update: {brief}"
+            )
+
         # Get the latest commit SHA
         commit_sha = get_latest_commit_sha(repo_name)
-        
+
         # Update database
-        repos_database[task]['commit_sha'] = commit_sha
-        repos_database[task]['files'] = modified_files
-        
+        repos_database[task]["commit_sha"] = commit_sha
+        repos_database[task]["files"] = modified_files
+
         # Wait for GitHub Pages to redeploy
         time.sleep(5)
-        
+
         # Notify evaluation endpoint
         evaluation_payload = {
-            'email': email,
-            'task': task,
-            'round': round_num,
-            'nonce': nonce,
-            'repo_url': repo_info['repo_url'],
-            'commit_sha': commit_sha,
-            'pages_url': repo_info['pages_url']
+            "email": email,
+            "task": task,
+            "round": round_num,
+            "nonce": nonce,
+            "repo_url": repo_info["repo_url"],
+            "commit_sha": commit_sha,
+            "pages_url": repo_info["pages_url"],
         }
-        
+
         notify_result = notify_evaluation(evaluation_url, evaluation_payload)
         print(f"[INFO] Round 2 complete. Notification: {notify_result}")
-        
-        return {"success": True, "repo_url": repo_info['repo_url'], "pages_url": repo_info['pages_url']}
-        
+
+        return {
+            "success": True,
+            "repo_url": repo_info["repo_url"],
+            "pages_url": repo_info["pages_url"],
+        }
+
     except Exception as e:
         print(f"[ERROR] Round 2 failed: {str(e)}")
         return {"error": str(e)}
@@ -347,39 +388,43 @@ def get_latest_commit_sha(repo_name: str) -> str:
         url = f"https://api.github.com/repos/{GITHUB_OWNER}/{repo_name}/commits/main"
         headers = {
             "Authorization": f"token {GITHUB_TOKEN}",
-            "Accept": "application/vnd.github.v3+json"
+            "Accept": "application/vnd.github.v3+json",
         }
         r = requests.get(url, headers=headers)
         r.raise_for_status()
-        return r.json()['sha']
+        return r.json()["sha"]
     except Exception as e:
         print(f"[WARN] Could not get commit SHA: {e}")
         return "unknown"
 
 
-@app.route('/health', methods=['GET'])
+@app.route("/health", methods=["GET"])
 def health_check():
     """Health check endpoint."""
-    return jsonify({
-        "status": "healthy",
-        "timestamp": time.time(),
-        "github_owner": GITHUB_OWNER,
-        "repos_tracked": len(repos_database)
-    })
+    return jsonify(
+        {
+            "status": "healthy",
+            "timestamp": time.time(),
+            "github_owner": GITHUB_OWNER,
+            "repos_tracked": len(repos_database),
+        }
+    )
 
 
-@app.route('/status', methods=['GET'])
+@app.route("/status", methods=["GET"])
 def get_status():
     """Get service status and tracked repositories."""
-    return jsonify({
-        "status": "active",
-        "github_owner": GITHUB_OWNER,
-        "tracked_tasks": list(repos_database.keys()),
-        "total_repos": len(repos_database)
-    })
+    return jsonify(
+        {
+            "status": "active",
+            "github_owner": GITHUB_OWNER,
+            "tracked_tasks": list(repos_database.keys()),
+            "total_repos": len(repos_database),
+        }
+    )
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     print(f"[INFO] Starting LLM Code Deployment Server")
     print(f"[INFO] GitHub Owner: {GITHUB_OWNER}")
     print(f"[INFO] Endpoint: http://{HOST}:{PORT}/api-endpoint")
