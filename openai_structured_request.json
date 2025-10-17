@@ -1,0 +1,46 @@
+{
+  "model": "gpt-4o-mini",
+  "messages": [
+    {
+      "role": "system",
+      "content": "Respond in JSON"
+    },
+    {
+      "role": "user",
+      "content": "Generate 10 random addresses in the US"
+    }
+  ],
+  "response_format": {
+    "type": "json_schema",
+    "json_schema": {
+      "name": "addresses_response",
+      "strict": true,
+      "schema": {
+        "type": "object",
+        "properties": {
+          "addresses": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "state": {
+                  "type": "string"
+                },
+                "city": {
+                  "type": "string"
+                },
+                "apartment": {
+                  "type": "string"
+                }
+              },
+              "required": ["state", "city", "apartment"],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": ["addresses"],
+        "additionalProperties": false
+      }
+    }
+  }
+}
